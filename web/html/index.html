@@ -13,6 +13,7 @@
 </head>
 <body>
   <h1>Cafetería El Grano</h1>
+  <p id="resumen"></p>
   <p><strong>Horario:</strong> lunes a sábado, de 7 a. m. a 7 p. m.</p>
   <p>Menú del día. Los datos vienen de la API (Spring Boot) a través de nginx.</p>
 
@@ -41,7 +42,12 @@
 
     async function mostrar() {
       try {
-        const [productos, ventas] = await Promise.all([pedir('/api/productos'), pedir('/api/ventas')]);
+        const [productos, ventas, resumen] = await Promise.all(
+          [pedir('/api/productos'), pedir('/api/ventas'), pedir('/api/productos/resumen')]);
+
+        document.getElementById('resumen').textContent =
+          `${resumen.productos} productos · ${resumen.unidades} unidades · `
+          + `${pesos.format(resumen.valorInventario)} en inventario · ${resumen.agotados} agotados`;
 
         document.getElementById('menu').innerHTML = productos.map(p => `
           <tr>

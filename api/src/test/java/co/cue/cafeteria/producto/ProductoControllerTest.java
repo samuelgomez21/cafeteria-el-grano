@@ -107,6 +107,14 @@ class ProductoControllerTest {
     }
 
     @Test
+    void unRangoSinPrecioMaximoResponde400() throws Exception {
+        mvc.perform(get("/api/productos/rango").param("min", "3000"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(servicio);
+    }
+
+    @Test
     void unaCategoriaQueNoExisteResponde400() throws Exception {
         mvc.perform(get("/api/productos").param("categoria", "LICORES"))
                 .andExpect(status().isBadRequest());

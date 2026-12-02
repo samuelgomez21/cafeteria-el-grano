@@ -15,6 +15,9 @@ import jakarta.persistence.Version;
 @Table(name = "productos")
 public class Producto {
 
+    /** Desde esta cantidad, en una sola venta, se aplica un 10 % de descuento. */
+    static final int MINIMO_PARA_DESCUENTO = 10;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -68,7 +71,11 @@ public class Producto {
                     "Stock insuficiente de " + nombre + ": hay " + stock + ", se pidieron " + cantidad);
         }
         stock -= cantidad;
-        return cantidad * precio;
+        int total = cantidad * precio;
+        if (cantidad >= MINIMO_PARA_DESCUENTO) {
+            total = total - total / 10;
+        }
+        return total;
     }
 
     /** Suma unidades al stock (llegó mercancía). */

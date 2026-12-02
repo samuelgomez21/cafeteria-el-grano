@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Pruebas unitarias puras: sin Spring, sin base de datos, solo la clase Producto. */
@@ -80,6 +81,24 @@ class ProductoTest {
                     .isInstanceOf(ReglaNegocioException.class)
                     .hasMessage("Stock insuficiente de Capuchino: hay 10, se pidieron 11");
             assertThat(capuchino.getStock()).isEqualTo(10);
+        }
+
+        @ParameterizedTest(name = "{0} capuchinos cuestan {1}")
+        @CsvSource({"9, 49500", "10, 49500", "11, 54450"})
+        void aplicaElDescuentoDesdeDiezUnidades(int cantidad, int totalEsperado) {
+            Producto capuchinos = new Producto("Capuchino", Categoria.BEBIDA, 5500, 40);
+
+            int total = capuchinos.vender(cantidad);
+
+            assertThat(total).isEqualTo(totalEsperado);
+        }
+
+        @Test
+        @DisplayName("12 pandebonos cuestan 27000")
+        void docePandebonosCuestan27000() {
+            Producto pandebono = new Producto("Pandebono", Categoria.PANADERIA, 2500, 30);
+
+            assertThat(pandebono.vender(12)).isEqualTo(27000);
         }
 
         @ParameterizedTest(name = "rechaza la cantidad {0}")

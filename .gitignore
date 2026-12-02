@@ -1,0 +1,11 @@
+# Variables con secretos: nunca al repositorio
+.env
+
+# Lo que genera Maven
+api/target/
+
+# Archivos de los editores
+.idea/
+.vscode/
+*.iml
+.DS_Store

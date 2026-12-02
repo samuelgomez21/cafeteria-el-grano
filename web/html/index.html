@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cafetería El Grano · Menú</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+    th, td { padding: .5rem; border-bottom: 1px solid #ddd; text-align: left; }
+    .agotado { color: #b00; }
+  </style>
+</head>
+<body>
+  <h1>Cafetería El Grano</h1>
+  <p><strong>Horario:</strong> lunes a sábado, de 7 a. m. a 7 p. m.</p>
+  <p>Menú del día. Los datos vienen de la API (Spring Boot) a través de nginx.</p>
+
+  <table>
+    <thead><tr><th>#</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th></tr></thead>
+    <tbody id="menu"><tr><td colspan="5">Cargando…</td></tr></tbody>
+  </table>
+
+  <h2>Últimas ventas</h2>
+  <table>
+    <thead><tr><th>Venta</th><th>Producto</th><th>Cantidad</th><th>Total</th><th>Fecha</th></tr></thead>
+    <tbody id="ventas"><tr><td colspan="5">Cargando…</td></tr></tbody>
+  </table>
+
+  <p id="error" class="agotado"></p>
+
+  <script>
+    const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+    const fechas = new Intl.DateTimeFormat('es-CO', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Bogota' });
+
+    async function pedir(url) {
+      const respuesta = await fetch(url);
+      if (!respuesta.ok) throw new Error(url + ' respondió ' + respuesta.status);
+      return respuesta.json();
+    }
+
+    async function mostrar() {
+      try {
+        const [productos, ventas] = await Promise.all([pedir('/api/productos'), pedir('/api/ventas')]);
+
+        document.getElementById('menu').innerHTML = productos.map(p => `
+          <tr>
+            <td>${p.id}</td>
+            <td>${p.nombre}</td>
+            <td>${p.categoria.toLowerCase()}</td>
+            <td>${pesos.format(p.precio)}</td>
+            <td class="${p.disponible ? '' : 'agotado'}">${p.disponible ? p.stock : 'agotado'}</td>
+          </tr>`).join('');
+
+        document.getElementById('ventas').innerHTML = ventas.length === 0
+          ? '<tr><td colspan="5">Todavía no hay ventas</td></tr>'
+          : ventas.slice(0, 10).map(v => `
+          <tr>
+            <td>${v.id}</td>
+            <td>${v.producto}</td>
+            <td>${v.cantidad}</td>
+            <td>${pesos.format(v.total)}</td>
+            <td>${fechas.format(new Date(v.fecha))}</td>
+          </tr>`).join('');
+      } catch (e) {
+        document.getElementById('error').textContent = 'No se pudo cargar la información: ' + e.message;
+      }
+    }
+
+    mostrar();
+  </script>
+</body>
+</html>

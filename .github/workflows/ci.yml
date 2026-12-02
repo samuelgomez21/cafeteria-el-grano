@@ -1,0 +1,112 @@
+# Pipeline de integración continua de la Cafetería El Grano.
+# GitHub lo ejecuta en sus servidores en cada push a main y en cada pull request.
+name: CI cafetería
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# El workflow solo necesita leer el código.
+permissions:
+  contents: read
+
+# Si llega un push nuevo a la misma rama, se cancela la ejecución anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # ---------- Job 1: pruebas que no necesitan contenedores ----------
+  pruebas:
+    name: Pruebas unitarias y de integración
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+
+    steps:
+      - name: Descargar el código del repositorio
+        uses: actions/checkout@v7
+
+      - name: Instalar Java 25 y activar la caché de Maven
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Ejecutar las pruebas
+        run: mvn -B -ntp test
+
+      - name: Guardar los reportes de las pruebas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reportes-pruebas
+          path: api/target/surefire-reports/
+          retention-days: 7
+
+  # ---------- Job 2: el sistema completo en contenedores ----------
+  api:
+    name: Pruebas de API con Docker Compose
+    needs: pruebas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Compose toma estas variables del entorno; en el pipeline no hay archivo .env.
+    env:
+      POSTGRES_DB: cafeteria
+      POSTGRES_USER: cafeteria
+      POSTGRES_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      WEB_PORT: 8080
+
+    steps:
+      - name: Descargar el código del repositorio
+        uses: actions/checkout@v7
+
+      - name: Instalar Java 25 y activar la caché de Maven
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Validar compose.yaml
+        run: docker compose config --quiet
+
+      - name: Construir la imagen de la API
+        run: docker compose build
+
+      - name: Levantar los contenedores y esperar a que estén sanos
+        run: docker compose up -d --wait --wait-timeout 180
+
+      - name: Ver el estado de los contenedores
+        run: docker compose ps
+
+      - name: Prueba de humo con curl
+        run: |
+          curl -fsS http://localhost:8080/ | grep -q "Cafetería El Grano"
+          curl -fsS http://localhost:8080/api/productos
+
+      - name: Ejecutar las pruebas de API
+        working-directory: api
+        run: mvn -B -ntp test -Papi -Dapi.url=http://localhost:8080
+
+      - name: Mostrar los logs de los contenedores si algo falló
+        if: failure()
+        run: docker compose logs
+
+      - name: Guardar los reportes de las pruebas de API
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reportes-api
+          path: api/target/surefire-reports/
+          retention-days: 7
+
+      - name: Apagar y borrar los contenedores
+        if: always()
+        run: docker compose down -v

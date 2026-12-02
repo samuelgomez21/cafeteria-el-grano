@@ -45,6 +45,11 @@ public class ProductoController {
         return servicio.porRangoDePrecio(min, max).stream().map(ProductoRespuesta::de).toList();
     }
 
+    @GetMapping("/resumen")
+    public ResumenInventario resumen() {
+        return servicio.resumen();
+    }
+
     @PostMapping
     public ResponseEntity<ProductoRespuesta> crear(@Valid @RequestBody NuevoProducto datos) {
         Producto creado = servicio.crear(datos);

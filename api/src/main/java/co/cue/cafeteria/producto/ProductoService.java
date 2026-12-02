@@ -46,6 +46,10 @@ public class ProductoService {
         return productos.findByPrecioBetweenOrderByPrecio(min, max);
     }
 
+    public ResumenInventario resumen() {
+        return ResumenInventario.de(productos.findAll());
+    }
+
     @Transactional
     public Producto crear(NuevoProducto datos) {
         if (productos.existsByNombreIgnoreCase(datos.nombre().trim())) {

@@ -32,6 +32,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       # Spring Boot convierte CAFETERIA_STOCK_MINIMO en la propiedad cafeteria.stock-minimo
       CAFETERIA_STOCK_MINIMO: ${STOCK_MINIMO:-5}
+      SPRING_JPA_SHOW_SQL: "true"
     depends_on:
       db:
         condition: service_healthy

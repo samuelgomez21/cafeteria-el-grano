@@ -24,6 +24,7 @@ public class VentaService {
      * No llamamos productos.save(producto): Hibernate detecta que el stock cambió y hace el UPDATE
      * al confirmar la transacción ("dirty checking").
      */
+    @Transactional
     public Recibo vender(NuevaVenta pedido) {
         Producto producto = productos.findById(pedido.productoId())
                 .orElseThrow(() -> new NoEncontradoException("No existe el producto " + pedido.productoId()));

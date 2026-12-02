@@ -26,6 +26,11 @@ public class VentaController {
         return servicio.vender(pedido);
     }
 
+    @GetMapping("/totales")
+    public List<TotalPorProducto> totales() {
+        return servicio.totalesPorProducto();
+    }
+
     @GetMapping
     public List<VentaRespuesta> listar() {
         return servicio.listar();

@@ -35,6 +35,10 @@ public class VentaService {
         return new Recibo(venta.getId(), producto.getNombre(), venta.getCantidad(), total, producto.getStock());
     }
 
+    public List<TotalPorProducto> totalesPorProducto() {
+        return ventas.totalesPorProducto();
+    }
+
     public List<VentaRespuesta> listar() {
         return ventas.findAllByOrderByIdDesc().stream().map(VentaRespuesta::de).toList();
     }

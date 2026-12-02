@@ -63,7 +63,7 @@ public class Producto {
     /** Registra una venta: descuenta unidades del stock y devuelve el total a cobrar. */
     public int vender(int cantidad) {
         validarCantidad(cantidad);
-        if (cantidad > stock) {
+        if (cantidad >= stock) {
             throw new ReglaNegocioException(
                     "Stock insuficiente de " + nombre + ": hay " + stock + ", se pidieron " + cantidad);
         }
